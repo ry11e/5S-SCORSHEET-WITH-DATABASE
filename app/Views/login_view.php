@@ -51,7 +51,7 @@
                 <div class="error-msg"><?= session()->getFlashdata('error') ?></div>
             <?php endif; ?>
             
-            <form action="/login" method="post">
+            <form action="<?= base_url('login') ?>" method="post">
                 <div class="form-group">
                     <label>Username</label>
                     <input type="text" name="username" required>

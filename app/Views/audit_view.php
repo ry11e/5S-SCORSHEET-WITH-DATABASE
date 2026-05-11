@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,8 +9,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
+
 <body>
-    
+
     <!-- Floating User Button - Changes based on login state -->
     <div class="floating-user-btn" id="userMenuBtn">
         <button class="floating-login-btn" id="loginBtn">
@@ -28,7 +30,7 @@
             <a href="#" onclick="logout()" style="color: #e74c3c;"><i class="fas fa-sign-out-alt"></i> Logout</a>
         </div>
     </div>
-    
+
     <div class="container">
         <!-- Header Section -->
         <div class="header">
@@ -37,7 +39,7 @@
                 <p class="subtitle">Annual Audit System</p>
                 <div class="header-info-table">
                     <div class="info-item">
-                        <h1>Scoring System</h1> 
+                        <h1>Scoring System</h1>
                         <table>
                             <tr>
                                 <th>Scale/# of Findings</th>
@@ -45,34 +47,48 @@
                                 <th>Maturity Level</th>
                             </tr>
                             <tr>
-                                <td><h4>10 or more</h4><p>(No evidence shown)</p></td>
+                                <td>
+                                    <h4>10 or more</h4>
+                                    <p>(No evidence shown)</p>
+                                </td>
                                 <td>0</td>
                                 <td class="lvl1">Level 1</td>
                             </tr>
                             <tr>
-                                <td><h4>7-9</h4><p>(Only evident here and there)</p></td>
+                                <td>
+                                    <h4>7-9</h4>
+                                    <p>(Only evident here and there)</p>
+                                </td>
                                 <td>1</td>
                                 <td class="lvl2">Level 2</td>
                             </tr>
                             <tr>
-                                <td><h4>4-6</h4><p>(Applied and evident in some areas)</p></td>
+                                <td>
+                                    <h4>4-6</h4>
+                                    <p>(Applied and evident in some areas)</p>
+                                </td>
                                 <td>2</td>
                                 <td class="lvl3">Level 3</td>
                             </tr>
                             <tr>
-                                <td><h4>1-3</h4>(Applied and evident in most areas)</td>
+                                <td>
+                                    <h4>1-3</h4>(Applied and evident in most areas)
+                                </td>
                                 <td>3</td>
                                 <td class="lvl4">Level 4</td>
                             </tr>
                             <tr>
-                                <td><h4>Zero or None</h4><p>(Thoroughly evident and applied to all areas)</p></td>
+                                <td>
+                                    <h4>Zero or None</h4>
+                                    <p>(Thoroughly evident and applied to all areas)</p>
+                                </td>
                                 <td>4</td>
                                 <td class="lvl5">Level 5</td>
                             </tr>
                         </table>
                     </div>
                     <div class="info-item">
-                        <h1>Equivalent Table</h1> 
+                        <h1>Equivalent Table</h1>
                         <table>
                             <tr>
                                 <th>Score</th>
@@ -147,7 +163,7 @@
         <div class="quarter-content-container">
             <div id="quarterContent"></div>
         </div>
-        
+
         <!-- Quarter Navigation Buttons -->
         <div class="quarter-navigation">
             <button class="nav-button prev-quarter" onclick="navigateQuarter('prev')">
@@ -274,7 +290,7 @@
                         <label for="auditRemarks"><i class="fas fa-edit"></i> General Remarks / Findings:</label>
                         <textarea id="auditRemarks" rows="4" placeholder="Enter any general remarks, observations, or findings from this audit..."></textarea>
                     </div>
-            
+
                     <div class="previous-auditors-field">
                         <label><i class="fas fa-users"></i> Previous Auditors / Reviewers:</label>
                         <div class="auditors-list" id="auditorsList">
@@ -359,6 +375,12 @@
             </div>
         </div>
     </div>
+
+    <script>
+        const BASE_URL = '<?= base_url() ?>';
+    </script>
+
     <script src="<?= base_url('js/app.js') ?>"></script>
 </body>
+
 </html>

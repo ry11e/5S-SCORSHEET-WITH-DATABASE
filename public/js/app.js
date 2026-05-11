@@ -1422,7 +1422,7 @@ function restartAudit() {
         localStorage.removeItem('quarterTablesEditableData');
         
         // Clear database via API
-        fetch('/api/audit/clearSessionData', {
+        fetch(BASE_URL + '/api/audit/clearSessionData', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -3844,7 +3844,7 @@ function syncAuditToDatabase() {
         };
     }
     
-    fetch('/api/audit/saveScores', {
+    fetch(BASE_URL +  '/api/audit/saveScores', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -3861,7 +3861,7 @@ function syncAuditToDatabase() {
 
 // Load audit state from database
 function loadAuditFromDatabase() {
-    fetch('/api/audit/loadScores', {
+    fetch(BASE_URL +  '/api/audit/loadScores', {
         method: 'GET',
         headers: {
             'X-Requested-With': 'XMLHttpRequest'
@@ -3902,7 +3902,7 @@ function syncQuarterAuditorsToDatabase() {
         };
     }
     
-    fetch('/api/audit/saveQuarterAuditors', {
+    fetch(BASE_URL +  '/api/audit/saveQuarterAuditors', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -3921,7 +3921,7 @@ function syncRemarksToDatabase() {
         if (savedData) remarksData = JSON.parse(savedData);
     } catch(e) {}
     
-    fetch('/api/audit/saveRemarks', {
+    fetch(BASE_URL +  '/api/audit/saveRemarks', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -3944,7 +3944,7 @@ function updateUserButton() {
     const userDropdown = document.getElementById('userDropdown');
     
     // Check if user is logged in via session
-    fetch('/api/auth/checkLogin', {
+    fetch(BASE_URL +  '/api/auth/checkLogin', {
         method: 'GET',
         headers: {
             'X-Requested-With': 'XMLHttpRequest'
@@ -4104,7 +4104,7 @@ function showProfileModal() {
     profileModal.style.display = 'flex';
     
     // Load profile data
-    fetch('/api/auth/getProfile', {
+    fetch(BASE_URL + '/api/auth/getProfile', {
         method: 'GET',
         headers: { 'X-Requested-With': 'XMLHttpRequest' }
     })
@@ -4202,7 +4202,7 @@ function submitPasswordChange(button) {
     button.disabled = true;
     button.textContent = 'Saving...';
     
-    fetch('/api/auth/changePassword', {
+    fetch(BASE_URL + '/api/auth/changePassword', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -4237,7 +4237,7 @@ function viewAuditHistory() {
 
 function logout() {
     if (confirm('Are you sure you want to logout?')) {
-        fetch('/logout', {
+        fetch(BASE_URL + '/logout', {
             method: 'GET',
             headers: { 'X-Requested-With': 'XMLHttpRequest' }
         })
