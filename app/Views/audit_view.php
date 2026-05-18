@@ -378,6 +378,7 @@
 
     <script>
         const BASE_URL = '<?= base_url() ?>';
+        window.BASE_URL = '<?= base_url() ?>';
     </script>
 
     <script src="<?= base_url('js/app.js') ?>"></script>

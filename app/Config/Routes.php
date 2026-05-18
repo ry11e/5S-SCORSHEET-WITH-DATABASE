@@ -31,6 +31,7 @@ $routes->post('/api/audit/uploadPhoto', 'Audit::uploadPhoto');
 $routes->get('/api/audit/getPhotos', 'Audit::getPhotos');
 $routes->post('/api/audit/deletePhoto', 'Audit::deletePhoto');
 $routes->post('/api/audit/savePhotos', 'Audit::savePhotos');
+$routes->get('images/getPhotoDirectory/(:num)/(:any)', 'Audit::getPhotoDirectory/$1/$2');
 
 // Action Plan routes
 $routes->post('/api/audit/saveActionPlan', 'Audit::saveActionPlan');

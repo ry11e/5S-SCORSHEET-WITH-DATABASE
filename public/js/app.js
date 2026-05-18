@@ -393,7 +393,7 @@ function createSubcategorySection(category, subcategory, quarter) {
             <h4 class="subcategory-title">${subcategory.title}</h4>
             <div class="questions-list">
                 ${subcategory.questions.map((question) => createQuestionRow(category.id, question, quarter)).join('')}
-            </div>
+            </div>  
         </div>
     `;
 }
@@ -414,8 +414,23 @@ function createQuestionRow(categoryId, question, quarter) {
     
     let hasPhotos = false;
     if (auditState && auditState.quarters[quarter] && auditState.quarters[quarter].photos) {
-        hasPhotos = auditState.quarters[quarter].photos.some(photo => photo.questionId === question.id);
+        hasPhotos = auditState.quarters[quarter].photos.some(photo => photo.question_id === question.id);
     }
+
+    let uploadBtnInnerHTML = '';
+    
+    const photos = auditState.quarters[quarter].photos || [];
+    const photoCount = photos.filter(p => p.question_id === question.id).length;
+    if (photoCount > 0) {
+        uploadBtnInnerHTML = `<span style="margin-left: 4px; font-size: 10px;">${photoCount}</span>`;
+        uploadBtnTitle = `${photoCount} photo(s) - Click to view`;
+    } else {
+        uploadBtnInnerHTML = '';
+        uploadBtnTitle = 'Upload photo';
+    }
+    
+
+
     
     return `
         <div class="question-row" data-question-id="${question.id}" data-category-color="${categoryColor}">
@@ -458,6 +473,7 @@ function createQuestionRow(categoryId, question, quarter) {
                                 onclick="uploadPhoto('${question.id}', ${quarter})"
                                 title="${hasPhotos ? 'View/Change photo' : 'Upload photo'}">
                             <i class="fas fa-camera"></i>
+                            ${uploadBtnInnerHTML}
                         </button>
                         <input type="file" 
                                id="photo-input-${question.id}-${quarter}" 
@@ -541,9 +557,12 @@ function setQuestionScore(questionId, score, quarter, findingsValue = null) {
 }
 
 function uploadPhoto(questionId, quarter) {
+
+    updatePhotoButton(questionId, quarter);
+
     const hasPhotos = auditState.quarters[quarter].photos && 
-                      auditState.quarters[quarter].photos.some(photo => photo.questionId === questionId);
-    
+                      auditState.quarters[quarter].photos.some(photo => photo.question_id === questionId);
+
     if (hasPhotos) {
         viewPhoto(questionId, quarter);
     } else {
@@ -553,6 +572,47 @@ function uploadPhoto(questionId, quarter) {
     }
 }
 
+
+
+function handlePhotoUpload(questionId, quarter, inputElement) {
+    const file = inputElement.files[0];
+    if (!file) return;
+
+    // Create the "Envelope" (FormData) that PHP expects
+    const formData = new FormData();
+    formData.append('photo', file); // Must match $this->request->getFile('photo')
+    formData.append('questionId', questionId);
+    formData.append('quarter', quarter);
+
+    fetch(BASE_URL + '/api/audit/uploadPhoto', {
+        method: 'POST',
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest' // Keeps your isAJAX() check happy
+        },
+        body: formData // Note: No 'Content-Type' header! Browser sets it automatically.
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Now you update your state with the server path
+            auditState.quarters[quarter].photos.push({
+                question_id: questionId,
+                file_path: data.filePath,
+                file_name: data.fileName,
+                audit_session_id: data.audit_session_id,
+                uploadedAt: new Date().toISOString()
+            });
+            saveAuditState();
+            updatePhotoButton(questionId, quarter);
+            showStatusMessage(`Photo uploaded for question ${questionId}`, 'success');
+        } else {
+            alert('Upload failed: ' + data.error);
+        }
+    })
+    .catch(err => console.error('Upload Error:', err));
+}
+
+/*
 function handlePhotoUpload(questionId, quarter, inputElement) {
     if (!inputElement.files || inputElement.files.length === 0) return;
     
@@ -589,13 +649,15 @@ function handlePhotoUpload(questionId, quarter, inputElement) {
     };
     reader.readAsDataURL(file);
 }
+    */
 
 function updatePhotoButton(questionId, quarter) {
     const uploadBtn = document.querySelector(`.upload-btn[onclick*="${questionId}"]`);
+
     if (uploadBtn) {
         const photos = auditState.quarters[quarter].photos || [];
-        const photoCount = photos.filter(p => p.questionId === questionId).length;
-        
+        const photoCount = photos.filter(p => p.question_id === questionId).length;
+        console.log("Photocount: " + photoCount);
         if (photoCount > 0) {
             uploadBtn.classList.add('has-photos');
             uploadBtn.innerHTML = `<i class="fas fa-camera"></i><span style="margin-left: 4px; font-size: 10px;">${photoCount}</span>`;
@@ -608,11 +670,112 @@ function updatePhotoButton(questionId, quarter) {
     }
 }
 
+
+
+// 1. Global State for the Modal (keeps things organized)
+window.photoGallery = {
+    photos: [],
+    currentIndex: 0,
+    questionId: null,
+    quarter: null
+};
+
+// 2. Main Entry Function
+function viewPhoto(questionId, quarter) {
+    const allPhotos = auditState.quarters[quarter]?.photos || [];
+    const questionPhotos = allPhotos.filter(p => p.question_id === questionId);
+
+    if (questionPhotos.length === 0) {
+        alert('No photos found for this question.');
+        return;
+    }
+
+    // Initialize our global gallery state
+    window.photoGallery = {
+        photos: questionPhotos,
+        currentIndex: 0,
+        questionId: questionId,
+        quarter: quarter
+    };
+
+    renderPhotoModal();
+}
+
+// 3. Navigation Function (Calls render again)
+window.navigatePhoto = function(direction) {
+    const newIndex = window.photoGallery.currentIndex + direction;
+    if (newIndex >= 0 && newIndex < window.photoGallery.photos.length) {
+        window.photoGallery.currentIndex = newIndex;
+        renderPhotoModal();
+    }
+};
+
+// 4. The Render Function (The "Painter")
+function renderPhotoModal() {
+    const { photos, currentIndex, questionId, quarter } = window.photoGallery;
+    const photo = photos[currentIndex];
+
+    const isFirst = currentIndex === 0;
+    const isLast = currentIndex === photos.length - 1;
+
+    const sessionId = photo.audit_session_id || photo.sessionId;
+    const fileName = photo.file_name || photo.fileName;
+
+    // 1. Check if BASE_URL exists, otherwise default to a slash
+    const base = window.BASE_URL || '/';
+
+    // 2. Ensure the base ends with a slash and doesn't include 'index.php' 
+    // (CI4's base_url() usually handles this, but we'll be safe)
+    const cleanBase = window.BASE_URL.endsWith('/') ? window.BASE_URL : window.BASE_URL + '/';
+
+    const imgSrc = `${cleanBase}images/getPhotoDirectory/${sessionId}/${fileName}`;
+
+    //console.log("Debug Image Path:", imgSrc);
+
+    const modalHtml = `
+        <div id="photoViewModal" class="photo-modal" style="position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 10000; display: flex; justify-content: center; align-items: center; font-family: sans-serif;">
+            <div style="background: white; padding: 25px; border-radius: 12px; max-width: 90%; width: 600px; position: relative;">
+                
+                <!-- Header -->
+                <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
+                    <h3 style="margin: 0;">Question: ${questionId} <small style="color: #666;">(${currentIndex + 1} of ${photos.length})</small></h3>
+                    <button onclick="document.getElementById('photoViewModal').remove()" style="border: none; background: none; font-size: 28px; cursor: pointer;">&times;</button>
+                </div>
+
+                <!-- Image Area -->
+                <div style="display: flex; align-items: center; justify-content: center; gap: 15px; background: #f8f9fa; padding: 10px; border-radius: 8px;">
+                    <button onclick="navigatePhoto(-1)" ${isFirst ? 'disabled style="opacity:0"' : 'style="cursor:pointer; background:#3498db; color:white; border:none; border-radius:50%; width:40px; height:40px;"'}>&larr;</button>
+                    
+                    <img src="${imgSrc}" style="max-width: 100%; max-height: 50vh; object-fit: contain; box-shadow: 0 4px 10px rgba(0,0,0,0.1);">
+                    
+                    <button onclick="navigatePhoto(1)" ${isLast ? 'disabled style="opacity:0"' : 'style="cursor:pointer; background:#3498db; color:white; border:none; border-radius:50%; width:40px; height:40px;"'}>&rarr;</button>
+                </div>
+
+                <!-- Details & Actions -->
+                <div style="margin-top: 15px; text-align: center;">
+                    <p style="margin: 5px 0; font-size: 13px; color: #888;">Filename: ${photo.file_name || photo.fileName}</p>
+                    <div style="display: flex; justify-content: center; gap: 10px; margin-top: 15px;">
+                        <button onclick="addNewPhoto('${questionId}', ${quarter})" style="padding: 10px 15px; background: #2ecc71; color: white; border: none; border-radius: 5px; cursor: pointer;">+ Add New</button>
+                        <button onclick="removePhoto('${questionId}', ${quarter}, '${photo.id}')" style="padding: 10px 15px; background: #e74c3c; color: white; border: none; border-radius: 5px; cursor: pointer;">Delete</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    // Swap the old modal for the new one
+    const existing = document.getElementById('photoViewModal');
+    if (existing) existing.remove();
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+}
+
+/*
 function viewPhoto(questionId, quarter) {
     console.log('viewPhoto called for:', questionId, quarter);
     
     const photos = auditState.quarters[quarter].photos || [];
-    const questionPhotos = photos.filter(p => p.questionId === questionId);
+    //console.log(photos);
+    const questionPhotos = photos.filter(p => p.question_id === questionId);
     
     console.log('Found photos:', questionPhotos.length);
     
@@ -643,7 +806,7 @@ function viewPhoto(questionId, quarter) {
                     </div>
                     <div style="display: flex; justify-content: center; align-items: center; gap: 10px;">
                         ${index > 0 ? '<button onclick="navigatePhoto(-1)" style="background: #3498db; color: white; border: none; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 20px;">&larr;</button>' : '<div style="width: 40px;"></div>'}
-                        <img src="${photo.dataUrl}" alt="${photo.fileName}" style="max-width: 500px; max-height: 60vh; object-fit: contain; border-radius: 8px;">
+                        <img src="${photo.file_path}" alt="${photo.fileName}" style="max-width: 500px; max-height: 60vh; object-fit: contain; border-radius: 8px;">
                         ${index < questionPhotos.length - 1 ? '<button onclick="navigatePhoto(1)" style="background: #3498db; color: white; border: none; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 20px;">&rarr;</button>' : '<div style="width: 40px;"></div>'}
                     </div>
                     <div style="margin-top: 15px; text-align: center; color: #666; font-size: 14px;">
@@ -690,50 +853,74 @@ function viewPhoto(questionId, quarter) {
     // Show the first photo
     showPhoto(0);
 }
+    */
 
 // Add this function to handle adding a new photo without replacing existing
 function addNewPhoto(questionId, quarter) {
-    // Close the current modal
-    closePhotoModal();
-    
-    // Create a temporary file input
     const tempInput = document.createElement('input');
     tempInput.type = 'file';
     tempInput.accept = 'image/*';
     tempInput.style.display = 'none';
     
     tempInput.onchange = function(e) {
-        if (tempInput.files && tempInput.files[0]) {
-            const file = tempInput.files[0];
-            if (file.size > 5 * 1024 * 1024) {
-                alert('File size too large. Please choose an image under 5MB.');
-                return;
-            }
-            if (!file.type.match('image.*')) {
-                alert('Please select an image file (JPEG, PNG, GIF, etc.).');
-                return;
-            }
-            
-            const reader = new FileReader();
-            reader.onload = function(ev) {
+        if (!tempInput.files || !tempInput.files[0]) return;
+
+        const file = tempInput.files[0];
+        if (file.size > 5 * 1024 * 1024) {
+            alert('File size too large. (Max 5MB)');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('photo', file);
+        formData.append('questionId', questionId);
+        formData.append('quarter', quarter);
+
+        fetch(window.BASE_URL + 'api/audit/uploadPhoto', {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
                 if (!auditState.quarters[quarter].photos) {
                     auditState.quarters[quarter].photos = [];
                 }
-                // ADD new photo WITHOUT removing existing
+
+                let rawPath = data.filePath;
+                let sanitizedPath = '';
+
+                if (rawPath.includes('uploads')) {
+                    // Extract only the part starting from 'writable' or 'uploads'
+                    // This handles Windows (C:\...) and Linux (/var/www/...)
+                    const parts = rawPath.replace(/\\/g, '/').split('writable/');
+                    sanitizedPath = parts.length > 1 ? 'writable/' + parts[1] : rawPath;
+                } else {
+                    sanitizedPath = rawPath;
+                }
+
+                // Update local state with sanitized data
                 auditState.quarters[quarter].photos.push({
-                    questionId: questionId,
-                    fileName: file.name,
-                    fileType: file.type,
-                    dataUrl: ev.target.result,
+                    question_id: questionId,
+                    file_name: data.fileName,
+                    file_path: sanitizedPath, 
+                    audit_session_id: data.audit_session_id,
                     uploadedAt: new Date().toISOString()
                 });
+
                 saveAuditState();
                 updatePhotoButton(questionId, quarter);
-                showStatusMessage(`New photo added for ${questionId}`, 'success');
-            };
-            reader.readAsDataURL(file);
-        }
-        tempInput.remove();
+                
+                // Re-open the modal with the new photo visible
+                viewPhoto(questionId, quarter); 
+                showStatusMessage(`Photo uploaded successfully`, 'success');
+            } else {
+                alert('Upload failed: ' + (data.message || 'Unknown error'));
+            }
+        })
+        .catch(err => console.error('Upload Error:', err))
+        .finally(() => tempInput.remove());
     };
     
     document.body.appendChild(tempInput);
@@ -745,17 +932,38 @@ function closePhotoModal() {
     if (modal) modal.remove();
 }
 
-function removePhoto(questionId, quarter, uploadedAt) {
+function removePhoto(questionId, quarter, photoId) {
     if (confirm('Are you sure you want to remove this photo?')) {
+        
         const photos = auditState.quarters[quarter].photos || [];
-        // Only remove the specific photo that matches the uploadedAt timestamp
         auditState.quarters[quarter].photos = photos.filter(
-            photo => !(photo.questionId === questionId && photo.uploadedAt === uploadedAt)
+            photo => !(photo.id === photoId)
         );
-        saveAuditState();
-        updatePhotoButton(questionId, quarter);
-        closePhotoModal();
-        showStatusMessage('Photo removed', 'info');
+        
+        const payload = {
+            'photo_id': photoId
+        }
+
+        fetch(BASE_URL + '/api/audit/deletePhoto', {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' , 'Content-Type': 'application/json'},
+            body: JSON.stringify(payload)
+        }).then(
+            response => response.json()
+        ).then(data =>{
+            if(data.success){
+                saveAuditState();
+                updatePhotoButton(questionId, quarter);
+                closePhotoModal();
+                showStatusMessage('Photo removed', 'info');
+            }
+            else{
+                alert('Delete failed');
+            }
+        })
+        .catch(err => console.error('Upload Error:', err));
+
+        
     }
 }
 
@@ -3840,7 +4048,8 @@ function syncAuditToDatabase() {
         data.quarters[q] = {
             findings: auditState.quarters[q].findings || {},
             comments: auditState.quarters[q].comments || {},
-            scores: auditState.quarters[q].scores || {}
+            scores: auditState.quarters[q].scores || {},
+            photos: auditState.quarters[q].photo || []
         };
     }
     
@@ -3876,6 +4085,7 @@ function loadAuditFromDatabase() {
                     auditState.quarters[q].findings = data.quarters[q].findings || {};
                     auditState.quarters[q].comments = data.quarters[q].comments || {};
                     auditState.quarters[q].scores = data.quarters[q].scores || {};
+                    auditState.quarters[q].photos = data.quarters[q].photos || [];
                 }
             }
             saveAuditState(); // Save to localStorage as backup

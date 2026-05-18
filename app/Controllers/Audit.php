@@ -207,16 +207,29 @@ class Audit extends BaseController
         $scores = $this->auditScoreModel
             ->where('audit_session_id', $sessionId)
             ->findAll();
+
+        $photos = $this->auditPhotoModel
+            ->where('audit_session_id', $sessionId)
+            ->findAll();
         
         $quarters = [];
         foreach ($scores as $score) {
             $q = $score['quarter'];
             if (!isset($quarters[$q])) {
-                $quarters[$q] = ['findings' => [], 'comments' => [], 'scores' => []];
+                $quarters[$q] = ['findings' => [], 'comments' => [], 'scores' => [], 'photos' => []];
             }
             $quarters[$q]['findings'][$score['question_id']] = $score['findings'];
             $quarters[$q]['comments'][$score['question_id']] = $score['comment'];
             $quarters[$q]['scores'][$score['question_id']] = $score['score'];
+        }
+
+        foreach($photos as $photo){
+            $q = $photo['quarter'];
+            if (!isset($quarters[$q])) {
+                $quarters[$q] = ['findings' => [], 'comments' => [], 'scores' => [], 'photos' => []];
+            }
+            $photo['file_path'] = 'writable/' . $photo['file_path'];
+            $quarters[$q]['photos'][] = $photo;
         }
         
         return $this->response->setJSON(['quarters' => $quarters]);
@@ -470,6 +483,14 @@ class Audit extends BaseController
         }
         
         $sessionId = session()->get('active_session_id');
+
+        $sessionId = session()->get('active_session_id');
+        if (!$sessionId) {
+            return $this->response->setJSON(['success' => false, 'error' => 'Session expired. Please log in again.']);
+        }
+
+
+
         $questionId = $this->request->getPost('questionId');
         $quarter = $this->request->getPost('quarter');
         $file = $this->request->getFile('photo');
@@ -513,13 +534,36 @@ class Audit extends BaseController
             return $this->response->setJSON([
                 'success' => true,
                 'fileName' => $newFileName,
-                'filePath' => base_url('writable/uploads/photos/' . $sessionId . '/' . $newFileName),
-                'photo_id' => $photoId
+                'filePath' => "writeable/uploads/photos/$sessionId/$newFileName",
+                'photo_id' => $photoId,
+                'audit_session_id' => $sessionId
             ]);
         }
         
         return $this->response->setJSON(['success' => false, 'error' => 'Failed to save file']);
     }
+
+
+    public function getPhotoDirectory($sessionId, $filename)
+    {   
+        
+        // 1. Construct the secure path
+        $path = WRITEPATH . 'uploads/photos/' . $sessionId . '/' . $filename;
+
+        // 2. Check if file exists
+        if (!file_exists($path)) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        // 3. Get the file's mime type (e.g., image/jpeg)
+        $mime = mime_content_type($path);
+
+        // 4. Return the file directly to the browser
+        return $this->response
+                    ->setHeader('Content-Type', $mime)
+                    ->setBody(file_get_contents($path));
+    }
+
 
     // API: Get photos for session
     public function getPhotos()
@@ -540,7 +584,7 @@ class Audit extends BaseController
         
         // Add full URL to each photo
         foreach ($photos as &$photo) {
-            $photo['file_url'] = base_url('writable/' . $photo['file_path']);
+            $photo['file_url'] = base_url('writeable/' . $photo['file_path']);
         }
         
         return $this->response->setJSON(['photos' => $photos]);
