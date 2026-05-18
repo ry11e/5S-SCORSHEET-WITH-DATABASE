@@ -10,8 +10,10 @@ class UserModel extends Model
     protected $primaryKey = 'id';
     protected $useAutoIncrement = true;
     protected $returnType = 'array';
-    protected $allowedFields = ['username', 'email', 'password', 'full_name', 'role'];
+    protected $allowedFields = ['first_name', 'last_name', 'middle_name', 'username', 'email', 'password', 'full_name', 'role', 'deleted_at'];
     protected $useTimestamps = true;
     protected $createdField = 'created_at';
     protected $updatedField = 'updated_at';
+    protected $useSoftDeletes = true;
+    protected $deletedField = 'deleted_at';
 }
