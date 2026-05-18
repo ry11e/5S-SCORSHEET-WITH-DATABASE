@@ -12,7 +12,7 @@ class SessionObserverModel extends Model
     protected $returnType       = 'array';
     protected $useSoftDeletes   = true;
     protected $protectFields    = true;
-    protected $allowedFields    = ['session_id', 'user_id', 'created_at', 'updated_at', 'deleted_at'];
+    protected $allowedFields    = ['session_id', 'observer_id', 'created_at', 'updated_at', 'deleted_at'];
 
     protected bool $allowEmptyInserts = false;
     protected bool $updateOnlyChanged = true;
