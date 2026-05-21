@@ -4452,10 +4452,10 @@ function logout() {
             headers: { 'X-Requested-With': 'XMLHttpRequest' }
         })
         .then(() => {
-            window.location.href = '/login';
+            window.location.href = BASE_URL + '/login';
         })
         .catch(() => {
-            window.location.href = '/login';
+            window.location.href = BASE_URL + '/login';
         });
     }
 }

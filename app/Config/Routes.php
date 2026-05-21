@@ -18,6 +18,11 @@ $routes->get('/logout', 'Auth::logout');
 $routes->get('/audit', 'Audit::index');
 $routes->get('/audit/actionPlan', 'Audit::actionPlan');
 
+// Admin Route
+$routes->get('/adminDashboard', 'AdminController::index');
+$routes->get('/api/admin/loadSessions','AdminController::loadSessions');
+$routes->post('/api/admin/addSession', 'AdminController::addSession');
+
 // API Routes for database sync
 $routes->post('/api/audit/saveScores', 'Audit::saveScores');
 $routes->get('/api/audit/loadScores', 'Audit::loadScores');

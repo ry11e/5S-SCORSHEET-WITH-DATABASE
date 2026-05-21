@@ -7,7 +7,8 @@ use App\Models\UserModel;
 class Auth extends BaseController
 {
     public function login()
-    {
+    {   
+        // if the user is logged in, redirect them to the main page.
         if (session()->get('logged_in')) {
             return redirect()->to('/audit');
         }
@@ -33,7 +34,10 @@ class Auth extends BaseController
                 'role' => $user['role'] ?? 'auditor',
                 'logged_in' => true
             ]);
-            return redirect()->to('/audit');
+
+            $role = (string)$user['role'];
+            return $this->redirectUserByRole($role);
+            //return redirect()->to('/audit');
         }
         
         return redirect()->to('/login')->with('error', 'Invalid credentials');
@@ -44,6 +48,27 @@ class Auth extends BaseController
         session()->destroy();
         return redirect()->to('/login');
     }
+
+    public function redirectUserByRole($role){
+        switch($role){
+            case 'admin':
+                return redirect()->to('/adminDashboard');
+                break;
+            case 'auditor':
+                return redirect()->to('/audit');
+                break;
+        }
+    }
+
+
+
+
+
+
+
+
+
+
 
     // ========== API ENDPOINTS FOR PROFILE ==========
 
@@ -115,9 +140,11 @@ class Auth extends BaseController
         if (!$user) {
             return $this->response->setJSON(['success' => false, 'error' => 'User not found']);
         }
+
+        $password = (string)$user['password'];
         
         // Verify current password
-        if (!isset($data['current_password']) || !password_verify($data['current_password'], $user['password'])) {
+        if (!isset($data['current_password']) || !password_verify($data['current_password'], $password)) {
             return $this->response->setJSON(['success' => false, 'error' => 'Current password is incorrect']);
         }
         

@@ -2,30 +2,44 @@
 
 namespace App\Controllers;
 
-use App\Models\AuditSessionModel;
-use App\Models\AuditScoreModel;
 use App\Models\ActionPlanItemModel;
-use App\Models\QuarterAuditorModel;
-use App\Models\AuditRemarksModel;
 use App\Models\AuditPhotoModel;
+use App\Models\AuditRemarksModel;
+use App\Models\AuditScoreModel;
+use App\Models\AuditSessionModel;
+use App\Models\OfficesModel;
+use App\Models\QuarterAuditorModel;
+use App\Models\SessionAuditorModel;
+use App\Models\SessionObserverModel;
+use App\Models\UserModel;
+
 
 class Audit extends BaseController
 {
-    private $auditSessionModel;
-    private $auditScoreModel;
     private $actionPlanModel;
-    private $quarterAuditorModel;
-    private $auditRemarksModel;
     private $auditPhotoModel;
+    private $auditRemarksModel;
+    private $auditScoreModel;
+    private $auditSessionModel;
+    private $officesModel;
+    private $quarterAuditorModel;
+    private $sessionAuditorModel;
+    private $sessionObserverModel;
+    private $userModel;
 
     public function __construct()
     {
-        $this->auditSessionModel = new AuditSessionModel();
-        $this->auditScoreModel = new AuditScoreModel();
         $this->actionPlanModel = new ActionPlanItemModel();
-        $this->quarterAuditorModel = new QuarterAuditorModel();
-        $this->auditRemarksModel = new AuditRemarksModel();
         $this->auditPhotoModel = new AuditPhotoModel();
+        $this->auditRemarksModel = new AuditRemarksModel();
+        $this->auditScoreModel = new AuditScoreModel();
+        $this->auditSessionModel = new AuditSessionModel();
+        $this->officesModel = new OfficesModel();
+        $this->quarterAuditorModel = new QuarterAuditorModel();
+        $this->sessionAuditorModel = new SessionAuditorModel();
+        $this->sessionObserverModel = new SessionObserverModel();
+        $this->userModel = new UserModel();
+
     }
 
     public function index()
